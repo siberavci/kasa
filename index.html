@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F1417">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>OTP &amp; Kod Kasası</title>
+<style>
+:root{--bg:#F2F4F3;--sf:#fff;--sf2:#E6EAE8;--tx:#14201F;--mu:#5E6C6A;--ac:#9A6A00;--acx:#fff;--ok:#1E8E5A;--bad:#C23B30;--ln:#D5DBD9;color-scheme:light}
+:root[data-theme=dark]{--bg:#0F1417;--sf:#182025;--sf2:#212C32;--tx:#E9EFEE;--mu:#8A9A98;--ac:#E8B04A;--acx:#1A1200;--ok:#5FD39A;--bad:#FF7A6E;--ln:#2A373D;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:var(--sf2);border-radius:12px;padding:10px 14px;cursor:pointer}
+button:active{transform:scale(.97)}
+button.pri{background:var(--ac);color:var(--acx);font-weight:600}
+button.dng{color:var(--bad)}
+input,select{width:100%;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px;margin:6px 0}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.hide{display:none!important}
+#lock{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:28px;max-width:420px;margin:auto;gap:6px}
+#lock h1{font-size:28px;margin:0}
+#lock p{color:var(--mu);margin:0 0 14px}
+.err{color:var(--bad);min-height:22px;font-size:14px}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 8px}
+header h1{font-size:20px;margin:0;letter-spacing:-.2px}
+header small{color:var(--mu);font-size:12px}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 16px}
+.acts button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;padding:10px 4px}
+.acts button b{font-size:20px;line-height:1}
+.acts .on{background:var(--ac);color:var(--acx)}
+#q{margin:8px 16px;width:calc(100% - 32px)}
+#list,#plist{padding:4px 16px 90px;display:flex;flex-direction:column;gap:8px}
+.row{position:relative;display:flex;align-items:center;gap:12px;background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:12px;overflow:hidden}
+.av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+.mid{flex:1;min-width:0;display:flex;flex-direction:column}
+.mid b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.code{font-size:24px;font-weight:600;letter-spacing:2px;font-variant-numeric:tabular-nums;color:var(--ac)}
+.row button{padding:10px;min-width:42px}
+.bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--sf2)}
+.bar u{display:block;height:100%;background:var(--ok);transition:width 1s linear;text-decoration:none}
+.bar u.lo{background:var(--bad)}
+.empty{text-align:center;color:var(--mu);padding:40px 20px}
+#panel{position:fixed;left:0;right:0;bottom:0;height:52%;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -8px 32px #0007;display:flex;flex-direction:column;z-index:20;padding-bottom:env(safe-area-inset-bottom,0)}
+#panel .hd{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 4px}
+#panel .grip{position:absolute;top:6px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--ln)}
+#plist{overflow-y:auto;flex:1;padding-bottom:16px;overscroll-behavior:contain}
+#md{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;z-index:30}
+#md>div{background:var(--bg);width:100%;max-height:90%;overflow-y:auto;border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0))}
+#md h2{margin:0 0 8px;font-size:20px}
+#md h3{margin:18px 0 4px;font-size:15px;color:var(--mu);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chips button{padding:6px 10px;font-size:13px;border-radius:20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:24px;z-index:40;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="lock">
+  <h1>Kasa</h1>
+  <p id="lp"></p>
+  <input id="pw" type="password" placeholder="Kasa şifresi" autocomplete="off">
+  <input id="pw2" type="password" placeholder="Şifreyi tekrar yaz" class="hide" autocomplete="off">
+  <div class="err" id="le"></div>
+  <button class="pri" id="lb"></button>
+</div>
+
+<div id="app" class="hide">
+  <header><div><h1>OTP &amp; Kod Kasası</h1><small>v0.0.1</small></div><button onclick="admin()" aria-label="Admin paneli">⚙ Admin</button></header>
+  <div class="acts">
+    <button onclick="addEdit()"><b>＋</b>Yeni kod ekle</button>
+    <button id="eb" onclick="toggleEdit()"><b>✎</b>Düzenle</button>
+    <button onclick="panel(true)"><b>⇡</b>Hızlı panel</button>
+  </div>
+  <input id="q" type="search" placeholder="Ara: banka veya kod adı" oninput="render()">
+  <div id="list"></div>
+</div>
+
+<div id="panel" class="hide">
+  <div class="grip"></div>
+  <div class="hd"><b>Kodlarım</b><button onclick="panel(false)">Kapat</button></div>
+  <div id="plist"></div>
+</div>
+
+<div id="md" class="hide" onclick="if(event.target===this)closeM()"><div id="mb"></div></div>
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s),KEY='okk_vault_v1';
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COPY='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';
+const BANKS=['Akbank','Garanti BBVA','Halkbank','VakıfBank','Ziraat','Yapı Kredi','QNB','ING','Enpara','Paraf','Türkiye Finans','N Kolay','ON Dijital'];
+let V=null,key=null,salt=null,edit=false,shown=new Set(),last=Date.now(),clipT=null;
+
+/* ---- tema ---- */
+function theme(){const t=V?V.s.theme:(localStorage.okk_theme||'auto');localStorage.okk_theme=t;
+ const d=t==='auto'?matchMedia('(prefers-color-scheme:dark)').matches:t==='dark';
+ document.documentElement.dataset.theme=d?'dark':'light'}
+theme();
+
+/* ---- şifreleme ---- */
+async function derive(pw,s){const k=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations:250000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(){const iv=crypto.getRandomValues(new Uint8Array(12));
+ const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(V)));
+ return JSON.stringify({s:b64(salt),i:b64(iv),d:b64(ct)})}
+const save=async()=>{localStorage.setItem(KEY,await seal())};
+async function open(blob,pw){const o=JSON.parse(blob),s=ub(o.s),k=await derive(pw,s);
+ const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(o.i)},k,ub(o.d));return{v:JSON.parse(dec.decode(p)),k,s}}
+
+/* ---- TOTP ---- */
+function b32(s){const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let b='';
+ for(const c of s.toUpperCase().replace(/[^A-Z2-7]/g,''))b+=A.indexOf(c).toString(2).padStart(5,'0');
+ const o=[];for(let i=0;i+8<=b.length;i+=8)o.push(parseInt(b.slice(i,i+8),2));return new Uint8Array(o)}
+async function totp(e){const per=e.period||30,m=new ArrayBuffer(8);
+ new DataView(m).setUint32(4,Math.floor(Date.now()/1000/per));
+ const k=await crypto.subtle.importKey('raw',b32(e.secret),{name:'HMAC',hash:'SHA-1'},false,['sign']);
+ const h=new Uint8Array(await crypto.subtle.sign('HMAC',k,m)),o=h[19]&15;
+ const n=(((h[o]&127)<<24)|(h[o+1]<<16)|(h[o+2]<<8)|h[o+3])%10**(e.digits||6);
+ return String(n).padStart(e.digits||6,'0')}
+
+/* ---- kilit ekranı ---- */
+function lockScreen(){const has=!!localStorage[KEY];
+ $('#lp').textContent=has?'Kilidi açmak için şifreni yaz.':'İlk kurulum: kasa şifreni belirle. Unutursan kodlar geri getirilemez.';
+ $('#lb').textContent=has?'Kilidi aç':'Kasayı oluştur';$('#pw2').classList.toggle('hide',has);
+ $('#pw').value=$('#pw2').value='';$('#le').textContent='';
+ if(!window.crypto||!crypto.subtle)$('#le').textContent='Bu ortam şifrelemeyi desteklemiyor (https veya yerel sunucu gerekir).'}
+$('#lb').onclick=async()=>{const pw=$('#pw').value,has=!!localStorage[KEY],er=$('#le');
+ try{if(has){const r=await open(localStorage[KEY],pw);V=r.v;key=r.k;salt=r.s}
+ else{if(pw.length<6)return er.textContent='En az 6 karakter kullan.';
+  if(pw!==$('#pw2').value)return er.textContent='Şifreler aynı değil.';
+  salt=crypto.getRandomValues(new Uint8Array(16));key=await derive(pw,salt);
+  V={e:[],s:{theme:localStorage.okk_theme||'auto',lock:60,clip:30}};await save()}
+ }catch(x){return er.textContent='Şifre yanlış.'}
+ $('#lock').classList.add('hide');$('#app').classList.remove('hide');theme();render();
+ if(location.hash==='#panel')panel(true)};
+$('#pw').onkeydown=$('#pw2').onkeydown=e=>{if(e.key==='Enter')$('#lb').click()};
+function lockApp(){V=key=null;shown.clear();edit=false;['#app','#panel','#md'].forEach(s=>$(s).classList.add('hide'));$('#lock').classList.remove('hide');lockScreen()}
+
+/* ---- liste ---- */
+const hue=s=>[...s].reduce((a,c)=>a+c.charCodeAt(0)*7,0)%360;
+const fmt=c=>c.length>6?c:c.slice(0,3)+' '+c.slice(3);
+function row(e){const t=e.type==='totp';
+ const cd=t?'••• •••':(shown.has(e.id)?esc(e.code):'••••••');
+ const bt=edit?`<button data-a="edit">✎</button><button data-a="del" class="dng">🗑</button>`
+  :(t?'':`<button data-a="eye" aria-label="Göster">👁</button>`)+`<button class="pri" data-a="copy" aria-label="Kopyala">${COPY}</button>`;
+ return `<div class="row" data-id="${e.id}"><div class="av" style="background:hsl(${hue(e.name)} 45% 42%)">${esc(e.name[0]||'?')}</div>
+ <div class="mid"><b>${esc(e.name)}</b><span class="code" data-c="${e.id}">${cd}</span></div>${bt}
+ ${t?'<i class="bar"><u data-b></u></i>':''}</div>`}
+function render(){const q=($('#q').value||'').toLowerCase(),a=V.e.filter(e=>e.name.toLowerCase().includes(q));
+ const h=a.map(row).join('')||`<div class="empty">${V.e.length?'Eşleşen kod yok.':'Kasan boş. “Yeni kod ekle” ile ilk kodunu kaydet.'}</div>`;
+ $('#list').innerHTML=h;$('#plist').innerHTML=V.e.map(row).join('')||'<div class="empty">Henüz kod yok.</div>';
+ $('#eb').classList.toggle('on',edit);tick()}
+async function tick(){if(!V)return;const now=Date.now()/1000;
+ for(const e of V.e){if(e.type!=='totp')continue;const per=e.period||30;let c;
+  try{c=fmt(await totp(e))}catch(x){c='Hatalı anahtar'}
+  const left=per-(now%per);
+  document.querySelectorAll(`[data-c="${e.id}"]`).forEach(n=>{n.textContent=c;const u=n.closest('.row').querySelector('[data-b]');
+   if(u){u.style.width=(left/per*100)+'%';u.classList.toggle('lo',left<6)}})}}
+setInterval(()=>{tick();if(V&&V.s.lock&&Date.now()-last>V.s.lock*1000)lockApp()},1000);
+['touchstart','click','keydown','scroll'].forEach(ev=>addEventListener(ev,()=>last=Date.now(),true));
+
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-a]');if(!b)return;
+ const id=b.closest('.row').dataset.id,e=V.e.find(x=>x.id===id),a=b.dataset.a;
+ if(a==='copy')copy(e.type==='totp'?await totp(e):e.code,e.name);
+ if(a==='eye'){shown.has(id)?shown.delete(id):shown.add(id);render()}
+ if(a==='edit')addEdit(id);
+ if(a==='del'&&confirm(`“${e.name}” silinsin mi?`)){V.e=V.e.filter(x=>x.id!==id);await save();render()}});
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1800)}
+async function copy(txt,name){try{await navigator.clipboard.writeText(txt)}catch(x){const a=document.createElement('textarea');a.value=txt;document.body.append(a);a.select();document.execCommand('copy');a.remove()}
+ const s=V.s.clip;toast(`${name} kopyalandı`+(s?` (${s} sn sonra silinir)`:''));
+ clearTimeout(clipT);if(s)clipT=setTimeout(()=>navigator.clipboard&&navigator.clipboard.writeText(' ').catch(()=>{}),s*1000)}
+const panel=o=>{$('#panel').classList.toggle('hide',!o);if(o)tick()};
+function toggleEdit(){edit=!edit;render()}
+
+/* ---- modal ---- */
+const openM=h=>{$('#mb').innerHTML=h;$('#md').classList.remove('hide')};
+const closeM=()=>$('#md').classList.add('hide');
+function addEdit(id){const e=V.e.find(x=>x.id===id)||{type:'totp',name:'',digits:6};
+ openM(`<h2>${id?'Kodu düzenle':'Yeni kod ekle'}</h2>
+ <div class="chips">${BANKS.map(b=>`<button onclick="$('#fn').value='${b}'">${b}</button>`).join('')}</div>
+ <input id="fn" placeholder="Ad (ör. Akbank)" value="${esc(e.name)}">
+ <select id="ft" onchange="$('#fs').placeholder=this.value==='totp'?'Kurulum anahtarı (Base32)':'Sabit kod / şifre'"><option value="totp" ${e.type==='totp'?'selected':''}>Otomatik OTP (30 sn)</option><option value="static" ${e.type==='static'?'selected':''}>Sabit kod</option></select>
+ <input id="fs" placeholder="${e.type==='static'?'Sabit kod / şifre':'Kurulum anahtarı (Base32)'}" value="${esc(e.secret||e.code||'')}" autocomplete="off">
+ <div class="err" id="fe"></div>
+ <div class="two"><button onclick="closeM()">Vazgeç</button><button class="pri" onclick="saveE('${id||''}')">Kaydet</button></div>`)}
+async function saveE(id){const n=$('#fn').value.trim(),t=$('#ft').value,s=$('#fs').value.trim();
+ if(!n||!s)return $('#fe').textContent='Ad ve kod alanı boş olamaz.';
+ if(t==='totp'&&b32(s).length<8)return $('#fe').textContent='Geçerli bir Base32 anahtarı gir.';
+ const o={id:id||crypto.randomUUID(),name:n,type:t,digits:6,period:30};t==='totp'?o.secret=s:o.code=s;
+ const i=V.e.findIndex(x=>x.id===id);i<0?V.e.push(o):V.e[i]=o;await save();closeM();render()}
+
+function admin(){const s=V.s,opt=(v,l,c)=>`<option value="${v}" ${c==v?'selected':''}>${l}</option>`;
+ openM(`<h2>Admin paneli</h2>
+ <h3>Tema</h3><select onchange="setS('theme',this.value)">${opt('auto','Sistem',s.theme)}${opt('light','Aydınlık',s.theme)}${opt('dark','Karanlık',s.theme)}</select>
+ <h3>Otomatik kilit</h3><select onchange="setS('lock',+this.value)">${opt(30,'30 saniye',s.lock)}${opt(60,'1 dakika',s.lock)}${opt(300,'5 dakika',s.lock)}${opt(0,'Kapalı',s.lock)}</select>
+ <h3>Panodaki kodu sil</h3><select onchange="setS('clip',+this.value)">${opt(15,'15 saniye sonra',s.clip)}${opt(30,'30 saniye sonra',s.clip)}${opt(60,'1 dakika sonra',s.clip)}${opt(0,'Silme',s.clip)}</select>
+ <h3>Kasa şifresini değiştir</h3><input id="np" type="password" placeholder="Yeni şifre (en az 6 karakter)"><button class="pri" onclick="chPw()">Şifreyi kaydet</button>
+ <h3>Yedek</h3><div class="two"><button onclick="exp()">Şifreli yedeği kopyala</button><button onclick="imp()">Yedekten yükle</button></div>
+ <h3>Tehlikeli bölge</h3><div class="two"><button onclick="lockApp();closeM()">Kasayı kilitle</button><button class="dng" onclick="wipe()">Her şeyi sil</button></div>
+ <p><button onclick="closeM()" style="width:100%;margin-top:14px">Kapat</button></p>`)}
+async function setS(k,v){V.s[k]=v;await save();theme();toast('Ayar kaydedildi')}
+async function chPw(){const p=$('#np').value;if(p.length<6)return toast('En az 6 karakter kullan');
+ salt=crypto.getRandomValues(new Uint8Array(16));key=await derive(p,salt);await save();$('#np').value='';toast('Şifre değişti')}
+async function exp(){await navigator.clipboard.writeText(await seal());toast('Şifreli yedek panoya kopyalandı')}
+function imp(){const b=prompt('Yedek metnini yapıştır:');if(!b)return;const p=prompt('Yedeğin şifresi:');if(!p)return;
+ open(b,p).then(async r=>{const ids=new Set(V.e.map(x=>x.id));r.v.e.forEach(x=>{if(!ids.has(x.id))V.e.push(x)});await save();render();toast('Yedek eklendi')}).catch(()=>toast('Yedek açılamadı'))}
+function wipe(){if(confirm('Tüm kodlar kalıcı olarak silinecek. Emin misin?')){localStorage.removeItem(KEY);lockApp();closeM()}}
+
+lockScreen();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
